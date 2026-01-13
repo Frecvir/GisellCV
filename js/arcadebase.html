@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>ARCADE GISSEL</title>
+    <link rel="icon" type="image/x-icon" href="./assets/favic.png">
+    <style>
+    </style>
+</head>
+
+<body>
+    <canvas id="myCanvas">
+
+    </canvas>
+    <script type="importmap">
+    {
+        "imports":{
+            "three": "./js/three.module.js",
+            "three/OrbitControls": "./js/OrbitControls.js" 
+        }
+}
+</script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/OrbitControls';
+        import * as CANNON from './js/cannon-es.js';
+        import CannonDebugger from './js/cannon-es-debugger.js'
+
+        // --- ESCENA, CÁMARA
+        var renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('myCanvas'), antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x220033);
+
+        var scene = new THREE.Scene();
+
+        var camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 10, 35);
+        scene.add(camera);
+
+        var controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // LUCES 
+        var ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+
+        // neon
+        var neonGlowLight = new THREE.PointLight(0xff00ff, 2, 20);
+        neonGlowLight.position.set(0, 6, 2);
+        scene.add(neonGlowLight);
+
+        // ---------------------------------------------------------
+        //  matereial
+
+        var matCuerpo = new THREE.MeshStandardMaterial({ color: 0x2b0054, roughness: 0.4, metalness: 0.1 });
+        var matCian = new THREE.MeshStandardMaterial({ color: 0x00eaff, roughness: 0.4 });
+        var matNeonRosa = new THREE.MeshStandardMaterial({ color: 0xff00aa, emissive: 0xff00aa, });
+        var matPantalla = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 });
+        var matPalanca = new THREE.MeshStandardMaterial({ color: 0x453b3b, roughness: 0.4, metalness: 0.1 });
+        var matPalanca2 = new THREE.MeshStandardMaterial({ color: 0xc30010, roughness: 0.4, metalness: 0.1 });
+        var btnMat = new THREE.MeshStandardMaterial({ color: 0xffff00 });
+        // GEOMETRÍA
+        // ---------------------------------------------------------
+        var arcadeGroup = new THREE.Group();
+        scene.add(arcadeGroup);
+
+        // PAREDES 
+
+        var Costado = new THREE.BoxGeometry(1, 18, 10);
+        var texture1 = new THREE.TextureLoader().load("assets/arc1.png");
+        var material1 = new THREE.MeshLambertMaterial({ map: texture1, side: THREE.DoubleSide });
+        var costadoIzq = new THREE.Mesh(Costado, material1);
+        var costadoDer = new THREE.Mesh(Costado, material1);
+        costadoIzq.position.set(-3.6, 9, 0);
+        costadoDer.position.set(3.6, 9, 0);
+        arcadeGroup.add(costadoIzq);
+        arcadeGroup.add(costadoDer);
+
+        //PANTALLA PORTADA
+        var texture2 = new THREE.TextureLoader().load("assets/acer1.png");
+        var material2 = new THREE.MeshLambertMaterial({ map: texture2, side: THREE.DoubleSide });
+        var Letrero = new THREE.PlaneGeometry(6, 6);
+        var pantaleLuz = new THREE.Mesh(Letrero, material2);
+        pantaleLuz.position.set(0, 13, 4.2);
+        arcadeGroup.add(pantaleLuz);
+
+
+        //CUERPO CENTRAL
+        var Cuerpo = new THREE.BoxGeometry(6, 18, 9);
+        var cuerpoCentral = new THREE.Mesh(Cuerpo, matCuerpo);
+        cuerpoCentral.position.set(0, 9, -0.5);
+        arcadeGroup.add(cuerpoCentral);
+
+        //PANTALLA 
+        var texture3 = new THREE.TextureLoader().load("assets/arc1.png");
+        var material3 = new THREE.MeshLambertMaterial({ map: texture3, side: THREE.DoubleSide });
+        var Panta = new THREE.BoxGeometry(6, 6, 0.5);
+        var pantalla = new THREE.Mesh(Panta, material3);
+        pantalla.position.set(0, 11, 3.5);
+        pantalla.rotation.x = -0.2;
+        arcadeGroup.add(pantalla);
+
+        // TABLERO 
+        var Table = new THREE.BoxGeometry(8, 0.5, 4);
+        var tablero = new THREE.Mesh(Table, matCian);
+        tablero.position.set(0, 7.5, 4);
+        tablero.rotation.x = 0.3;
+        arcadeGroup.add(tablero);
+
+        //Tabla
+        var Tope = new THREE.BoxGeometry(8, 3, 11);
+        var tabla = new THREE.Mesh(Tope, matCuerpo);
+        tabla.position.set(0, 18, 0.5);
+        arcadeGroup.add(tabla);
+
+        // Letrero 
+        var texture2 = new THREE.TextureLoader().load("assets/acerc.png");
+        var material2 = new THREE.MeshLambertMaterial({ map: texture2, side: THREE.DoubleSide });
+        var Letrero = new THREE.BoxGeometry(6, 1.5, 0.2);
+        var letreroLuz = new THREE.Mesh(Letrero, material2);
+        letreroLuz.position.set(0, 18, 6.1);
+        arcadeGroup.add(letreroLuz);
+
+        // TIRAS DE NEÓN 
+        // Tira vertical Izquierda
+        var ATira = new THREE.BoxGeometry(0.2, 18, 0.2);
+        var tiraIzq = new THREE.Mesh(ATira, matNeonRosa);
+        tiraIzq.position.set(-4.1, 9, 5);
+        arcadeGroup.add(tiraIzq);
+
+        // Tira vertical Derecha
+        var tiraDer = new THREE.Mesh(ATira, matNeonRosa);
+        tiraDer.position.set(4.1, 9, 5);
+        arcadeGroup.add(tiraDer);
+
+        // Tira del tablero
+        var TiraH = new THREE.BoxGeometry(8.2, 0.2, 0.2);
+        var tiraTablero = new THREE.Mesh(TiraH, matNeonRosa);
+        tiraTablero.position.set(0, 7.2, 5.8);
+        tiraTablero.rotation.x = 0.3;
+        arcadeGroup.add(tiraTablero);
+
+        // 🎮 JOYSTICK Y BOTONES 
+
+        // Palanca 
+        var PPalo = new THREE.CylinderGeometry(0.1, 0.1, 1.5);
+        var palo = new THREE.Mesh(PPalo, matPalanca);
+        palo.position.set(-2, 8, 4.8);
+        palo.rotation.x = 0.3;
+        arcadeGroup.add(palo);
+
+        var PBola = new THREE.SphereGeometry(0.4);
+        var bola = new THREE.Mesh(PBola, matPalanca2);
+        bola.position.set(-2, 8.8, 5.1);
+        arcadeGroup.add(bola);
+
+        // Botones
+        var Boton = new THREE.CylinderGeometry(0.3, 0.3, 0.2);
+        var btn1 = new THREE.Mesh(Boton, btnMat);
+        btn1.position.set(1, 7.5, 5.3);
+        btn1.rotation.x = 0.3;
+        arcadeGroup.add(btn1);
+
+        var btn2 = new THREE.Mesh(Boton, btnMat);
+        btn2.position.set(2, 7.7, 4.7);
+        btn2.rotation.x = 0.3;
+        arcadeGroup.add(btn2);
+
+        arcadeGroup.position.set(0, 0, 0);
+
+        // --- ANIMACIÓN ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+    </script>
+</body>
+
+</html>
